@@ -29,7 +29,7 @@ export default defineConfig({
   
   use: {
     // trailing slash matters, so page.goto('./') stays inside /galaxy-english-school/
-    baseURL: (process.env.BASE_URL || 'http://localhost:5173/galaxy-english-school/').replace(/\/?$/, '/'),
+    baseURL: (process.env.BASE_URL || 'http://localhost:4173/galaxy-english-school/').replace(/\/?$/, '/'),
     trace: 'on-first-retry',
   },
 
@@ -77,5 +77,17 @@ export default defineConfig({
   //   url: 'http://localhost:3000',
   //   reuseExistingServer: !process.env.CI,
   // },
+    /* Serve the built site before the tests */
+    webServer: process.env.BASE_URL
+    ? undefined   // BASE_URL set = test an already running site, start nothing
+    : {
+        command: process.env.CI
+          ? 'npm run preview -- --port 4173 --strictPort'                    // CI: dist/ is already built
+          : 'npm run build && npm run preview -- --port 4173 --strictPort',  // local: build first
+        cwd: '..',                        // the app root, one folder above tests/
+        url: 'http://localhost:4173/galaxy-english-school/',
+        reuseExistingServer: !process.env.CI,
+        timeout: 120 * 1000,
+      },
 });
 
