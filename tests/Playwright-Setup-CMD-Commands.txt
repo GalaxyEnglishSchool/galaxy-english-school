@@ -1,0 +1,264 @@
+================================================================================
+  PLAYWRIGHT SETUP & COMMANDS — Windows CMD
+  Folder: C:\Users\ykm22\Desktop\test
+  For interview prep: know WHY each step exists (notes at bottom)
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 0 — Prerequisites (once on your PC)
+--------------------------------------------------------------------------------
+  • Install Node.js LTS from https://nodejs.org/  (includes npm)
+  • Open CMD (Win+R → cmd → Enter)
+
+  cd /d C:\Users\ykm22\Desktop\test
+  node -v
+  npm -v
+
+  Interview: Playwright Test is an npm package; you need Node 18+ (check current docs).
+
+--------------------------------------------------------------------------------
+STEP 1 — Create project folder (if empty)
+--------------------------------------------------------------------------------
+  mkdir C:\Users\ykm22\Desktop\test
+  cd /d C:\Users\ykm22\Desktop\test
+
+--------------------------------------------------------------------------------
+STEP 2 — Initialize npm project
+--------------------------------------------------------------------------------
+  npm init -y
+
+  Creates package.json — required before installing @playwright/test.
+
+--------------------------------------------------------------------------------
+STEP 3 — Install Playwright Test (dev dependency)
+--------------------------------------------------------------------------------
+  npm install -D @playwright/test
+
+  Interview: @playwright/test = test runner + expect assertions + fixtures (page, context, browser).
+
+--------------------------------------------------------------------------------
+STEP 4 — Install browsers (Chromium, Firefox, WebKit)
+--------------------------------------------------------------------------------
+  REM All browsers (recommended for interview answer: cross-browser)
+  npx playwright install
+
+  REM Only Chromium (faster, less disk)
+  npx playwright install chromium
+
+  REM Linux CI only — system deps (not needed on normal Windows desktop)
+  REM npx playwright install --with-deps
+
+  Interview: Browsers are downloaded separately from npm package (~100–300 MB each).
+
+--------------------------------------------------------------------------------
+STEP 5 — Scaffold project (interactive — OR skip and use Step 6 manual)
+--------------------------------------------------------------------------------
+  cd /d C:\Users\ykm22\Desktop\test
+  npm init playwright@latest
+
+  Prompts: TypeScript/JS, tests folder, GitHub Actions, install browsers.
+  If you already ran Step 3–4, you can say No to browser install in the wizard.
+
+  Non-interactive shortcut (optional):
+  npm init playwright@latest -- --lang=js --quiet
+
+--------------------------------------------------------------------------------
+STEP 6 — Manual minimal setup (if you skipped Step 5 wizard)
+--------------------------------------------------------------------------------
+  Create these yourself in C:\Users\ykm22\Desktop\test:
+
+  • playwright.config.js
+  • tests\example.spec.js
+
+  Example playwright.config.js (paste in Notepad, save as UTF-8):
+
+    // @ts-check
+    const { defineConfig, devices } = require('@playwright/test');
+
+    module.exports = defineConfig({
+      testDir: './tests',
+      fullyParallel: true,
+      forbidOnly: !!process.env.CI,
+      retries: process.env.CI ? 2 : 0,
+      reporter: 'html',
+      use: {
+        trace: 'on-first-retry',
+        screenshot: 'only-on-failure',
+      },
+      projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+    });
+
+  Example tests\example.spec.js:
+
+    const { test, expect } = require('@playwright/test');
+
+    test('homepage has title', async ({ page }) => {
+      await page.goto('https://playwright.dev/');
+      await expect(page).toHaveTitle(/Playwright/);
+    });
+
+--------------------------------------------------------------------------------
+STEP 7 — Optional: add npm scripts in package.json
+--------------------------------------------------------------------------------
+  Edit package.json "scripts" section:
+
+    "scripts": {
+      "test": "playwright test",
+      "test:headed": "playwright test --headed",
+      "test:ui": "playwright test --ui",
+      "report": "playwright show-report",
+      "codegen": "playwright codegen"
+    }
+
+  Then you can run:
+  npm test
+  npm run test:headed
+  npm run report
+
+--------------------------------------------------------------------------------
+CODEGEN — Record actions → generate test code
+--------------------------------------------------------------------------------
+  cd /d C:\Users\ykm22\Desktop\test
+
+  REM Open site and Inspector; copy generated code into a .spec.js file
+  npx playwright codegen https://playwright.dev
+
+  REM Codegen with target language output file
+  npx playwright codegen -o tests\recorded.spec.js https://example.com
+
+  REM Codegen in headed Chromium only
+  npx playwright codegen --browser=chromium https://playwright.dev
+
+  Interview: Codegen is a starter — refactor to getByRole/getByLabel, not raw CSS.
+
+--------------------------------------------------------------------------------
+RUN TESTS — Headless (default)
+--------------------------------------------------------------------------------
+  cd /d C:\Users\ykm22\Desktop\test
+
+  npx playwright test
+
+  REM One file
+  npx playwright test tests\example.spec.js
+
+  REM One test by title grep
+  npx playwright test -g "homepage"
+
+  REM Headed (see browser)
+  npx playwright test --headed
+
+  REM Single worker (debug parallel issues)
+  npx playwright test --workers=1
+
+  REM One browser project (if config has multiple)
+  npx playwright test --project=chromium
+
+--------------------------------------------------------------------------------
+RUN — UI Mode (interactive, great for learning)
+--------------------------------------------------------------------------------
+  npx playwright test --ui
+
+--------------------------------------------------------------------------------
+RUN — Debug / Inspector
+--------------------------------------------------------------------------------
+  set PWDEBUG=1
+  npx playwright test tests\example.spec.js --headed
+
+  REM Or
+  npx playwright test tests\example.spec.js --debug
+
+  REM Reset after debug session
+  set PWDEBUG=
+
+--------------------------------------------------------------------------------
+HTML REPORT — Generate & open
+--------------------------------------------------------------------------------
+  REM Report is created when tests FINISH if reporter is "html" in config.
+  REM Default folder: playwright-report\
+
+  npx playwright test
+
+  REM Open last HTML report in browser
+  npx playwright show-report
+
+  REM Custom report folder (if you changed outputFolder in config)
+  REM npx playwright show-report playwright-report
+
+  REM Multiple reporters in config example:
+  REM reporter: [['html', { open: 'never' }], ['list']]
+
+  Interview: HTML report = summary + failures; trace zip is separate (test-results).
+
+--------------------------------------------------------------------------------
+TRACE — On failure / always (debugging)
+--------------------------------------------------------------------------------
+  REM In playwright.config.js use:
+  REM   trace: 'on-first-retry'
+  REM   trace: 'retain-on-failure'
+  REM   trace: 'on'
+
+  npx playwright show-trace test-results\<path-to-trace>\trace.zip
+
+  (Path appears in terminal after failed test with trace enabled.)
+
+--------------------------------------------------------------------------------
+UPDATE Playwright
+--------------------------------------------------------------------------------
+  npm install -D @playwright/test@latest
+  npx playwright install
+
+  Interview: Always re-run playwright install after upgrading the package.
+
+--------------------------------------------------------------------------------
+USEFUL EXTRAS (interview favorites)
+--------------------------------------------------------------------------------
+  REM List all tests without running
+  npx playwright test --list
+
+  REM Update visual snapshot baselines
+  npx playwright test --update-snapshots
+
+  REM Retry failed only (after a run)
+  npx playwright test --last-failed
+
+  REM JUnit for CI (add to config reporter: ['junit', { outputFile: 'results.xml' }])
+
+  REM Environment variable for base URL in config:
+  set BASE_URL=https://staging.example.com
+  npx playwright test
+
+--------------------------------------------------------------------------------
+FOLDER LAYOUT (after setup)
+--------------------------------------------------------------------------------
+  C:\Users\ykm22\Desktop\test\
+    package.json
+    package-lock.json
+    playwright.config.js
+    tests\
+      example.spec.js
+    playwright-report\     ← HTML report (after run, often gitignored)
+    test-results\          ← screenshots, traces, videos on failure
+
+--------------------------------------------------------------------------------
+.gitignore SUGGESTION
+--------------------------------------------------------------------------------
+  node_modules/
+  test-results/
+  playwright-report/
+  blob-report/
+  .env
+
+--------------------------------------------------------------------------------
+INTERVIEW CHEAT — Order of setup (say this in one breath)
+--------------------------------------------------------------------------------
+  1. npm init → 2. npm install -D @playwright/test →
+  3. npx playwright install → 4. playwright.config.js + tests →
+  5. npx playwright test → 6. npx playwright show-report
+
+  Key commands: codegen (record), test (run), show-report (HTML), show-trace (debug).
+
+================================================================================
+  End of file — practice each command once in CMD before the interview.
+================================================================================
+
+npx playwright test .\homepageUItest.spec.js --headed --reporter=html
