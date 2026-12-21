@@ -1,3 +1,5 @@
+import { busFeeRules } from './admissionData'
+
 /** Shown on parent PDF / print summary. */
 
 /** One-time fees at admission (edit amounts here). */
@@ -59,6 +61,30 @@ export function schoolInstallmentTableBody() {
   ]
 }
 
+/** Page 2 — bus fee installments (shown only when the bus facility is opted). */
+export const busInstallmentSectionTitle = 'Bus fee installments (3 per year)'
+
+export const busInstallmentIntro =
+  'School months: June, July, August, September, October, November, December, January, February, March. '
+  + 'The bus fee is paid in 3 installments per year: the 1st at the start of the bus service, then the 2nd and the 3rd. '
+  + 'Paying on this schedule is compulsory for the betterment and continuity of the bus service. '
+  + 'School office will note due dates and amounts below.'
+
+export const busInstallmentTableHeaders = ['Installment', 'Due date', 'Amount (Rs.)']
+
+export const busInstallmentRows = [
+  { id: 'bus-1', label: '1st installment (start of bus service)' },
+  { id: 'bus-2', label: '2nd installment' },
+  { id: 'bus-3', label: '3rd installment' },
+]
+
+export const busInstallmentLateFeeNote =
+  'If not paid by the due date, late fine Rs. 100/- per month applies until payment is received.'
+
+export function busInstallmentTableBody() {
+  return busInstallmentRows.map((row) => [row.label, '', ''])
+}
+
 export const schoolPaymentRules = [
   'School fees should be paid before the half-year deadline communicated by the office.',
   'If payment is not received by the due date, late fee Rs. 100/- per month applies.',
@@ -71,15 +97,13 @@ export const parentEthicsSectionTitle = 'Parents — ethics & compliance'
 export const parentEthicsRules = [
   'Parents and guardians must follow school policies, circulars, and ethical conduct as notified by the management.',
   'Every parent is requested to take their child\'s report home and review it with the student.',
-  'The school is responsible for the wellbeing and development of your child, but it is equal responsibility of the parent to take care and guide the child at home.',
+  'The school is responsible for the wellbeing and development of your child, but it is equal responsibility of the parent to take care and guide the child at home and to make sure the child does the required study there, where the school has no control.',
   'If parents disrespect teachers or any concerned staff of the school, legal action will be taken against them.',
   'Parents must cooperate with the school on attendance, discipline, fees, safety, and all matters as per school rules.',
+  'If the yearly fees are not paid, the school reserves the right to hold the admission and to file a legal complaint in case of violation of law.',
+  'For misbehaviour or misconduct, parents accept reasonable disciplinary action by teachers, such as scolding, warnings and counselling.',
+  'Parents must attend all meetings conducted by the school during the year. Attending is the parent\'s responsibility.',
 ]
 
-export const busPaymentRules = [
-  'If bus facility is opted, bus fees are collected in advance for 3 months at a time.',
-  'Bus fees run on a yearly cycle from June to June.',
-  'The original monthly fee will increase by Rs. 200/- per month every new session (June), over the previous year\'s fee.',
-  'Fees are subject to further change if petrol/diesel prices rise, as decided by the school.',
-  'If the fee for any month is not paid within that month, a late fine of Rs. 100/- per month will be charged on the decided fees. This fine will not be reduced or waived under any circumstances.',
-]
+/** Same short list as the Bus fees tool (see busFeeRules in admissionData.js). */
+export const busPaymentRules = busFeeRules

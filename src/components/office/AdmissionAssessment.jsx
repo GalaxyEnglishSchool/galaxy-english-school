@@ -17,6 +17,7 @@ import OfficeStepBar from './OfficeStepBar'
 import ProgressIcon from './ProgressIcon'
 import JoyFieldTour from './JoyFieldTour'
 import JoyGuideFab from './JoyGuideFab'
+import VoiceFormFiller from './VoiceFormFiller'
 import { useOfficeStudent } from '../../context/OfficeStudentContext'
 import { defaultAdmissionDraft } from '../../utils/officeStudentSession'
 
@@ -127,6 +128,22 @@ function AdmissionAssessment({ onOpenTool }) {
   const handleStudentChange = (field, value) => {
     setStudent((prev) => ({ ...prev, [field]: value }))
     if (field === 'gradeId') {
+      setAnswers({})
+      setQuestionIndex(0)
+    }
+  }
+
+  // Tapping the voice mic starts a new application: every detail is cleared first
+  const clearStudentDetails = () => {
+    setStudent(defaultAdmissionDraft().student)
+    setAnswers({})
+    setQuestionIndex(0)
+  }
+
+  // Called by the voice panel with the fields it understood (name, dob, gradeId, parentName, parentPhone)
+  const applyVoiceFields = (fields) => {
+    setStudent((prev) => ({ ...prev, ...fields }))
+    if (fields.gradeId) {
       setAnswers({})
       setQuestionIndex(0)
     }
@@ -316,6 +333,7 @@ ${site.name}, ${site.location}
       {step === 1 && (
         <div className="office-card">
           <h3>Student & parent details</h3>
+          <VoiceFormFiller onFill={applyVoiceFields} onStart={clearStudentDetails} />
           <div className="office-form-grid">
             <label data-joy-tour="student-name">
               Student name

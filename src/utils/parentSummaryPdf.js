@@ -6,6 +6,11 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { academicYear } from '../data/admissionData'
 import {
+  busInstallmentIntro,
+  busInstallmentLateFeeNote,
+  busInstallmentSectionTitle,
+  busInstallmentTableBody,
+  busInstallmentTableHeaders,
   busPaymentRules,
   parentDocumentChecklist,
   schoolInstallmentIntro,
@@ -46,6 +51,68 @@ function loadImageDataUrl(src) {
     img.onerror = () => reject(new Error('Could not load school logo for PDF.'))
     img.src = src
   })
+}
+
+/** Width of the background logo on the page (mm). */
+const WATERMARK_WIDTH_MM = 125
+/** How visible the logo is: 0 = invisible, 1 = solid. Low so text stays easy to read. */
+const WATERMARK_OPACITY = 0.18
+const WATERMARK_BLUR_PX = 7
+const WATERMARK_MAX_SIDE_PX = 640
+const WATERMARK_PADDING_PX = 48 // room around the logo so the blur is not cut off
+
+function loadImageElement(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('Could not load school logo for PDF.'))
+    img.src = src
+  })
+}
+
+/**
+ * A soft, faded copy of the school logo (transparent PNG) to use as a page background.
+ * The blur and the fade are baked into the image, so it works in every PDF viewer.
+ */
+export async function buildWatermarkImage(logoUrl) {
+  const img = await loadImageElement(logoUrl)
+  const scale = WATERMARK_MAX_SIDE_PX / Math.max(img.naturalWidth, img.naturalHeight)
+  const w = Math.round(img.naturalWidth * scale)
+  const h = Math.round(img.naturalHeight * scale)
+  const pad = WATERMARK_PADDING_PX
+
+  const canvas = document.createElement('canvas')
+  canvas.width = w + pad * 2
+  canvas.height = h + pad * 2
+  const ctx = canvas.getContext('2d')
+  ctx.globalAlpha = WATERMARK_OPACITY
+
+  if ('filter' in ctx) {
+    ctx.filter = `blur(${WATERMARK_BLUR_PX}px)`
+    ctx.drawImage(img, pad, pad, w, h)
+  } else {
+    // Older browsers have no canvas blur: shrinking and enlarging the logo softens it the same way
+    const small = document.createElement('canvas')
+    small.width = Math.max(8, Math.round(w / 10))
+    small.height = Math.max(8, Math.round(h / 10))
+    small.getContext('2d').drawImage(img, 0, 0, small.width, small.height)
+    ctx.imageSmoothingEnabled = true
+    ctx.drawImage(small, pad, pad, w, h)
+  }
+
+  return { dataUrl: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height }
+}
+
+/** Centre the watermark on the current page. Call it before the page content so it sits behind it. */
+function drawWatermark(doc, watermark) {
+  if (!watermark) return
+  const pageW = doc.internal.pageSize.getWidth()
+  const pageH = doc.internal.pageSize.getHeight()
+  const w = WATERMARK_WIDTH_MM
+  const h = (watermark.height / watermark.width) * w
+  // The alias lets jsPDF store the image once and reuse it on every page
+  doc.addImage(watermark.dataUrl, 'PNG', (pageW - w) / 2, (pageH - h) / 2, w, h, 'school-watermark', 'FAST')
 }
 
 /** Full Paytm/UPI card JPEGs — keep natural aspect in PDF. */
@@ -370,11 +437,29 @@ function drawNumberedRules(doc, y, rules) {
   return y
 }
 
-function drawInstallmentSection(doc, y) {
-  y = sectionBar(doc, schoolInstallmentSectionTitle, y)
+const SCHOOL_INSTALLMENTS = {
+  title: schoolInstallmentSectionTitle,
+  intro: schoolInstallmentIntro,
+  headers: schoolInstallmentTableHeaders,
+  body: schoolInstallmentTableBody,
+  lateNote: schoolInstallmentLateFeeNote,
+}
+
+/** Only drawn when the bus facility is opted. */
+const BUS_INSTALLMENTS = {
+  title: busInstallmentSectionTitle,
+  intro: busInstallmentIntro,
+  headers: busInstallmentTableHeaders,
+  body: busInstallmentTableBody,
+  lateNote: busInstallmentLateFeeNote,
+}
+
+function drawInstallmentSection(doc, y, config = SCHOOL_INSTALLMENTS) {
+  y = ensureSpace(doc, y, 60)
+  y = sectionBar(doc, config.title, y)
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(7.5)
-  const intro = wrapLines(doc, schoolInstallmentIntro, CONTENT_W)
+  const intro = wrapLines(doc, config.intro, CONTENT_W)
   y = ensureSpace(doc, y, intro.length * 3.2 + 4)
   doc.text(intro, MARGIN, y)
   y += intro.length * 3.2 + 3
@@ -384,9 +469,9 @@ function drawInstallmentSection(doc, y) {
     margin: { left: MARGIN, right: MARGIN },
     theme: 'grid',
     styles: { fontSize: 8, cellPadding: 2.2, minCellHeight: 11, valign: 'middle' },
-    head: [schoolInstallmentTableHeaders],
+    head: [config.headers],
     headStyles: { fillColor: [243, 244, 246], textColor: 55, fontStyle: 'bold' },
-    body: schoolInstallmentTableBody(),
+    body: config.body(),
     columnStyles: {
       0: { cellWidth: 52, fontStyle: 'bold' },
       1: { cellWidth: (CONTENT_W - 52 - 48) / 2 + 10, halign: 'left' },
@@ -396,7 +481,7 @@ function drawInstallmentSection(doc, y) {
   y = doc.lastAutoTable.finalY + 3
 
   doc.setFontSize(7)
-  const lateNote = wrapLines(doc, schoolInstallmentLateFeeNote, CONTENT_W)
+  const lateNote = wrapLines(doc, config.lateNote, CONTENT_W)
   y = ensureSpace(doc, y, lateNote.length * 3.2 + 2)
   doc.text(lateNote, MARGIN, y)
   return y + lateNote.length * 3.2 + 2
@@ -513,6 +598,17 @@ export async function buildParentSummaryPdf({
   })
   let y = MARGIN
 
+  // Blurred school logo behind the content of every page (copyright mark).
+  // It is drawn first on page 1 and, through the addPage event, first on each new page.
+  let watermark = null
+  try {
+    watermark = await buildWatermarkImage(logoUrl)
+  } catch {
+    // continue without the watermark
+  }
+  drawWatermark(doc, watermark)
+  doc.internal.events.subscribe('addPage', () => drawWatermark(doc, watermark))
+
   try {
     const logoData = await loadImageDataUrl(logoUrl)
     doc.addImage(logoData, 'PNG', MARGIN, y, 14, 14)
@@ -618,7 +714,6 @@ export async function buildParentSummaryPdf({
     }
 
     doc.addPage()
-    const paymentPageNumber = doc.internal.getNumberOfPages()
     y = MARGIN
 
     doc.setFont('helvetica', 'bold')
@@ -630,6 +725,7 @@ export async function buildParentSummaryPdf({
 
     if (feeReport) {
       y = drawInstallmentSection(doc, y)
+      if (displayBus) y = drawInstallmentSection(doc, y, BUS_INSTALLMENTS)
       y = ensureSpace(doc, y, 55)
       y = ensureSpace(doc, y, 75)
       y = drawQrPaymentSection(doc, y, {
@@ -657,6 +753,7 @@ export async function buildParentSummaryPdf({
         y = drawNumberedRules(doc, y, busPaymentRules)
       }
     } else if (displayBus) {
+      y = drawInstallmentSection(doc, y, BUS_INSTALLMENTS)
       y = ensureSpace(doc, y, 75)
       y = drawQrPaymentSection(doc, y, { schoolQr: null, busQr, showBus: true })
 
@@ -672,18 +769,23 @@ export async function buildParentSummaryPdf({
       y = drawNumberedRules(doc, y, busPaymentRules)
     }
 
-    drawPage2FooterPinned(doc, paymentPageNumber)
+    drawPage2FooterPinned(doc, y)
   }
 
   return { doc, fileName: resolvedFileName }
 }
 
-/** Page 2 only — signatures + disclaimer fixed at bottom of the payment page. */
-function drawPage2FooterPinned(doc, pageNumber) {
-  doc.setPage(pageNumber)
+/**
+ * Signatures + disclaimer fixed at the bottom of the last payment page.
+ * `contentEndY` is where the content on that page stopped; if the block would not fit below it
+ * (long rules), it goes on a new page instead of printing over the text.
+ */
+function drawPage2FooterPinned(doc, contentEndY) {
   const pageH = doc.internal.pageSize.getHeight()
   const blockH = 36
   const topY = pageH - MARGIN - blockH
+  if (contentEndY > topY - 2) doc.addPage()
+  doc.setPage(doc.getNumberOfPages())
   let y = drawSignatureFooter(doc, topY, { skipEnsure: true })
   drawCenteredDisclaimerBlock(doc, y)
 }

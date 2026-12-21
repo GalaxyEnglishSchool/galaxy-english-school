@@ -81,6 +81,28 @@ After deploy, office save works on the live URL too.
 
 **Spam:** Open insert is limited by RLS checks. If you see junk rows, tighten policies or move inserts to a Supabase Edge Function later.
 
+## Voice input (Office → Assessment & Fees, Bus Fees)
+
+The mic buttons work out of the box with the **browser's** speech recognition (Chrome / Edge, needs a network that allows the browser's speech service). For better accuracy on Indian accents, names and the school name — and for browsers or networks where the built-in voice fails — turn on **cloud voice**. The browser records the microphone and sends the audio to the `transcribe` Edge Function, which calls OpenAI's speech-to-text with a vocabulary hint (Galaxy English School, Indian names, Sambhajinagar areas). The app uses Indian English only.
+
+You need an OpenAI API key (platform.openai.com → API keys). Cost is a few paise per recording. **Set a monthly spend limit** on the OpenAI account.
+
+1. Install the Supabase CLI and log in: `npm i -g supabase` then `supabase login` (or use `npx supabase ...`).
+2. Link the project (project ref is the part of the URL before `.supabase.co`): `supabase link --project-ref YOUR_PROJECT_REF`
+3. Store the secrets (never put the OpenAI key in `.env` / GitHub secrets for the website):
+
+   ```bash
+   supabase secrets set OPENAI_API_KEY=sk-... ALLOWED_ORIGINS=https://YOUR-GITHUB-PAGES-URL,http://localhost:5173
+   ```
+
+   `ALLOWED_ORIGINS` lists the sites allowed to use voice (no trailing slash, scheme + host only, e.g. `https://galaxyenglishschool.github.io`).
+4. Deploy: `supabase functions deploy transcribe --no-verify-jwt`
+5. Turn it on in the website: add `VITE_CLOUD_SPEECH=true` to `.env.local` (and restart `npm run dev`) and for the live site add a GitHub **Actions variable** (Settings → Secrets and variables → Actions → **Variables** tab) named `VITE_CLOUD_SPEECH` with value `true`, then re-run the deploy workflow. It is a variable, not a secret, because the value is not sensitive.
+
+If the function is missing or fails, the app tells the user and falls back to the browser voice.
+
+Optional: `supabase secrets set SPEECH_MODEL=whisper-1` to use a different model (default `gpt-4o-transcribe`).
+
 ## Teachers table
 
 `teachers` is ready in the database; the app UI for teachers can be added later.
