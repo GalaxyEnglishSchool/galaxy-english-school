@@ -1,9 +1,18 @@
 {
   "name": "tests",
   "version": "1.0.0",
-  "description": "",
+  "description": "Playwright end-to-end tests for the Galaxy English School website",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:smoke": "playwright test --project=chromium --grep @smoke",
+    "test:headed": "playwright test --project=chromium --headed",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --project=chromium --debug",
+    "report": "playwright show-report",
+    "codegen": "playwright codegen http://localhost:4173/galaxy-english-school/"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",

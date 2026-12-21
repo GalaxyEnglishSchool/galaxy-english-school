@@ -23,14 +23,28 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
+  /* Per-test and per-assertion time limits */
+  timeout: 45 * 1000,
+  expect: { timeout: 15 * 1000 },
+  /* Console output + an HTML report that never auto-opens (so CI and terminals do not hang) */
+  reporter: [['list'], ['html', { open: 'never' }]],
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
-  
   use: {
     // trailing slash matters, so page.goto('./') stays inside /galaxy-english-school/
     baseURL: (process.env.BASE_URL || 'http://localhost:4173/galaxy-english-school/').replace(/\/?$/, '/'),
-    trace: 'on-first-retry',
+    locale: 'en-US',
+
+    // The site has endless CSS animations (Joy guide pulse/wave). Playwright waits for a
+    // button to stop moving before clicking it, so those animations make clicks time out.
+    // The site honours prefers-reduced-motion, so ask for it.
+    reducedMotion: 'reduce',
+
+    // Debug artifacts: kept only for failed tests, attached to the HTML report.
+    screenshot: 'only-on-failure',
+    // Video encoding is slow on busy machines and made browser teardown time out locally,
+    // so record video on CI only.
+    video: process.env.CI ? 'retain-on-failure' : 'off',
+    trace: 'retain-on-failure',
   },
 
   /* Configure projects for major browsers */
