@@ -6,6 +6,11 @@ import { academicYear, gradeFees } from '../../data/admissionData'
 import {
   busPaymentRules,
   parentDocumentChecklist,
+  busInstallmentIntro,
+  busInstallmentLateFeeNote,
+  busInstallmentRows,
+  busInstallmentSectionTitle,
+  busInstallmentTableHeaders,
   schoolInstallmentIntro,
   schoolInstallmentLateFeeNote,
   schoolInstallmentOneTimeRow,
@@ -604,6 +609,36 @@ function OfficePrintSummary({ onOpenTool }) {
                     </tbody>
                   </table>
                   <p className="office-print__installment-late">{schoolInstallmentLateFeeNote}</p>
+                </div>
+              </section>
+            )}
+
+            {displayBus && (
+              <section className="office-print__section" aria-label={busInstallmentSectionTitle}>
+                <h2 className="office-print__section-title">{busInstallmentSectionTitle}</h2>
+                <div className="office-print__section-body">
+                  <p className="office-print__installment-intro">{busInstallmentIntro}</p>
+                  <table className="office-print__data-table office-print__data-table--installment">
+                    <thead>
+                      <tr>
+                        {busInstallmentTableHeaders.map((heading) => (
+                          <th key={heading} scope="col">
+                            {heading}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {busInstallmentRows.map((row) => (
+                        <tr key={row.id}>
+                          <th scope="row">{row.label}</th>
+                          <td className="office-print__cell-blank" aria-label="Due date — blank" />
+                          <td className="office-print__cell-blank" aria-label="Amount — blank" />
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="office-print__installment-late">{busInstallmentLateFeeNote}</p>
                 </div>
               </section>
             )}

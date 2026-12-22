@@ -22,7 +22,9 @@ export default defineConfig({
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
   /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
+  // Locally cap the workers: with one per CPU core the cold preview server can
+  // stall on the lazy-loaded chunks and the first tests time out waiting for #contact.
+  workers: process.env.CI ? 1 : 4,
   /* Per-test and per-assertion time limits */
   timeout: 45 * 1000,
   expect: { timeout: 15 * 1000 },

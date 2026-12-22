@@ -80,6 +80,12 @@ On CI (`CI=true`) the build is skipped because `dist/` is already built by the p
 | `contact-form.spec.js` | Admission enquiry form (WhatsApp network call is mocked), contact details |
 | `language-toggle.spec.js` | English / Marathi switch and cookie persistence |
 | `office-portal.spec.js` | Office password gate and the office tools tabs |
+| `address-confirm.spec.js` | Bus Fees: the home address is confirmed (and can be edited) in a popup before the route is shown |
+| `pdf-watermark.spec.js` | Print / PDF: downloads the PDF and checks the faded school logo is drawn behind the text on every page |
+| `pdf-bus-fees.spec.js` | Print / PDF: a calculated bus quote is on the downloaded PDF by default, and switching it off removes it |
+| `voice-input.spec.js` | Mic buttons on student name, parent name and home address (fake speech engine) |
+| `voice-form-fill.spec.js` | "Speak all details": one spoken sentence fills the whole admission details form |
+| `voice-parser.spec.js` | The spoken-sentence parser (dates, class, phone numbers); no browser needed |
 | `mobile-responsive.spec.js` | Hamburger menu, no sideways scroll, gallery carousel on mobile |
 | `accessibility-seo.spec.js` | Page language, meta tags, landmarks, alt text, accessible names |
 | `site-health.spec.js` | Page is served, JS bundle downloads, no console errors, no broken images or failed requests, load time |
@@ -96,6 +102,7 @@ tests/
 └── tests/
     ├── e2e/                # the spec files listed above
     ├── fixtures/base.js    # shared test object: blocks third-party hosts, provides page objects
+    ├── helpers/fakeSpeech.js # fake browser speech recognition (tests have no microphone)
     ├── pages/              # page objects (HomePage, OfficePage) holding all locators
     └── helpers/scroll.js   # scrolls the whole page to load lazy content
 ```

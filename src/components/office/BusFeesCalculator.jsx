@@ -16,6 +16,8 @@ import { BUS_JOY_TOUR_STEPS } from '../../data/busJoyTourSteps'
 import DirectionsMap from './DirectionsMap'
 import JoyFieldTour from './JoyFieldTour'
 import JoyGuideFab from './JoyGuideFab'
+import VoiceInput from './VoiceInput'
+import AddressConfirmDialog from './AddressConfirmDialog'
 import { useOfficeStudent } from '../../context/OfficeStudentContext'
 import './BusFees.css'
 
@@ -23,8 +25,12 @@ const BUS_JOY_TOUR_KEY = 'galaxy-bus-joy-tour-done'
 
 function BusFeesCalculator() {
   const { setBus, admission, bus: savedBus } = useOfficeStudent()
-  const [includeOnParentForm, setIncludeOnParentForm] = useState(() => Boolean(savedBus?.opted))
+  // A calculated bus quote goes on the parent PDF by default; the choice can be switched off
+  // and is remembered once a quote has been saved.
+  const [includeOnParentForm, setIncludeOnParentForm] = useState(() => (savedBus ? Boolean(savedBus.opted) : true))
+  const [addressInput, setAddressInput] = useState('')
   const [destination, setDestination] = useState('')
+  const [pendingAddress, setPendingAddress] = useState(null) // text in the open confirmation popup
   const [showMap, setShowMap] = useState(false)
   const [distanceKm, setDistanceKm] = useState('')
   const [tripId, setTripId] = useState('twice')
@@ -57,31 +63,38 @@ function BusFeesCalculator() {
     setDistanceKm(String(km))
   }, [])
 
-  const commitDestination = useCallback((value) => {
-    const next = normalizeStudentHomeAddress(value)
-    setDestination(next)
-    return next
-  }, [])
-
-  const showRoute = () => {
-    const next = commitDestination(destination)
-    if (!next) return
-    setShowMap(true)
+  // What is in the address box (typed or spoken) vs the address the user has confirmed.
+  // Only the confirmed address is used for the map, the distance and the bus summary.
+  const handleAddressChange = (value) => {
+    setAddressInput(value)
+    if (!value.trim()) {
+      setDestination('')
+      setShowMap(false)
+    }
   }
 
-  useEffect(() => {
-    const trimmed = destination.trim()
-    if (!trimmed || trimmed.length < 5) {
-      setShowMap(false)
-      return undefined
-    }
+  // Opens the confirmation popup with the address (city added if missing)
+  const askToConfirmAddress = (value = addressInput) => {
+    const next = normalizeStudentHomeAddress(value)
+    if (!next) return
+    setPendingAddress((current) => current ?? next) // already open: keep what is being edited
+  }
 
-    const timer = window.setTimeout(() => {
-      setDestination((prev) => normalizeStudentHomeAddress(prev))
-      setShowMap(true)
-    }, 700)
-    return () => window.clearTimeout(timer)
-  }, [destination])
+  const confirmAddress = (value) => {
+    const next = normalizeStudentHomeAddress(value)
+    if (!next) return
+    setAddressInput(next)
+    setDestination(next)
+    setShowMap(true)
+    setPendingAddress(null)
+  }
+
+  const handleAddressBlur = (event) => {
+    // Moving to the mic or the "Show route" button must not open the popup twice
+    if (event.relatedTarget?.closest?.('.voice-input, [data-joy-tour="show-map"]')) return
+    if (!addressInput.trim() || normalizeStudentHomeAddress(addressInput) === destination) return
+    askToConfirmAddress()
+  }
 
   useEffect(() => {
     if (!hasValidKm || !feeSlab) return
@@ -165,6 +178,14 @@ ${site.name}, ${site.location}`
 
       <JoyGuideFab onClick={startJoyTour} hidden={joyTourVisible} />
 
+      {pendingAddress !== null && (
+        <AddressConfirmDialog
+          initialAddress={pendingAddress}
+          onConfirm={confirmAddress}
+          onCancel={() => setPendingAddress(null)}
+        />
+      )}
+
       <header className="bus-fees__header">
         <img
           src={schoolBusImg}
@@ -200,16 +221,19 @@ ${site.name}, ${site.location}`
             <div className="bus-route-compact__arrow">↓</div>
             <label className="bus-field bus-field--full" data-joy-tour="address">
               <span className="bus-field__label">Student home address</span>
-              <input
+              <VoiceInput
                 type="text"
+                kind="address"
+                voiceLabel="student home address"
                 className="bus-field__input"
-                value={destination}
-                onChange={(e) => setDestination(e.target.value)}
-                onBlur={() => commitDestination(destination)}
+                value={addressInput}
+                onValueChange={handleAddressChange}
+                onVoiceDone={askToConfirmAddress}
+                onBlur={handleAddressBlur}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault()
-                    showRoute()
+                    askToConfirmAddress()
                   }
                 }}
                 placeholder="e.g. MIT college Sambhajinagar"
@@ -217,7 +241,7 @@ ${site.name}, ${site.location}`
                 aria-describedby="bus-address-hint"
               />
               <span id="bus-address-hint" className="bus-field__hint">
-                Must include Sambhajinagar for correct distance — we add &quot; Sambhajinagar&quot; if it is missing (no comma).
+                Press Enter or leave the box and you can check the address before the route is shown. We add &quot; Sambhajinagar&quot; if it is missing (no comma).
               </span>
             </label>
           </div>
@@ -226,8 +250,8 @@ ${site.name}, ${site.location}`
             type="button"
             className="bus-btn bus-btn--map bus-btn--full"
             data-joy-tour="show-map"
-            disabled={!destination.trim()}
-            onClick={showRoute}
+            disabled={!addressInput.trim()}
+            onClick={() => askToConfirmAddress()}
           >
             🗺️ Show route on map
           </button>

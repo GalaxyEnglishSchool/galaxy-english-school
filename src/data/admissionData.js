@@ -92,8 +92,20 @@ export const busServiceHighlights = [
   },
 ]
 
+/**
+ * Important bus rules. One list for the calculator, the WhatsApp quote and the parent PDF / print.
+ * Keep each rule short; the fee increase stays first.
+ */
 export const busFeeRules = [
-  'The original monthly fee will increase by Rs. 200/- per month every new session (June), over the previous year’s fee.',
-  'Fees are subject to further change if petrol/diesel prices rise, as decided by the school.',
-  'If the fee for any month is not paid within that month, a late fine of Rs. 100/- per month will be charged on the decided fees. This fine will not be reduced or waived under any circumstances.',
+  'Fee increase: Rs. 200/- per month is added to the bus fee every year (each new June session).',
+  'Only school-authorised buses are allowed. Outside / private buses are not permitted.',
+  'Minimum bus service period is 6 months.',
+  'Bus fee is paid in 3 installments per year (1st at the start of the bus service). Paying on this schedule is compulsory for the betterment of the service.',
+  'Fee cycle is June to June. Diwali vacation fees apply and are already adjusted in the yearly fee.',
+  'Pay ONLY through the official school QR code. Payment to any other QR, UPI ID, bank account or person is not valid. Keep the receipt / screenshot and transaction ID.',
+  'Late fine: Rs. 100/- per month if the fee is not paid within that month. It will not be waived.',
+  'Fees may change if petrol / diesel prices rise.',
+  'Bus runs only on routes and areas decided by the school, as per availability.',
+  'Follow the pickup and drop timings. The student must be ready at the pickup point on time; the bus will not wait.',
+  'Route, pickup or drop changes must be requested at the school office and are subject to approval.',
 ]
